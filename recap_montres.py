@@ -53,7 +53,7 @@ MAX_IMAGES = 3              # nombre de photos de l'album (si ENABLE_IMAGES)
 PERIOD_MODE = "calendar"
 
 # Adresse de ton site, ajoutée en bas du récap ("" = pas de lien).
-SITE_URL = "https://azzare-ux.github.io/cadran/"
+SITE_URL = ""
 
 # "tout" = canal + brief privé (défaut) / "prive" = brief privé seulement.
 # Sur GitHub, ça se choisit au clic sur "Run workflow".
