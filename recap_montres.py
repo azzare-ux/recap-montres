@@ -39,7 +39,7 @@ except Exception:  # base de fuseaux absente (ex : Windows sans tzdata)
 # ---------------------------------------------------------------------
 ENABLE_DEDUP = True         # supprime les articles en double entre sources
 ENABLE_TOP_PREVIEW = False  # grande image en haut du message (même message que le texte)
-ENABLE_IMAGES = True        # album de photos séparé, envoyé AVANT le texte
+ENABLE_IMAGES = False        # album de photos séparé, envoyé AVANT le texte
 ENABLE_ALERTS = True        # t'écrit en privé si un flux ou le script plante
 ENABLE_BRIEF = True         # t'envoie en privé le brief pour ton IA (fichier .txt)
 TEST_ALERT = False          # True = fait planter le script exprès pour tester l'alerte
