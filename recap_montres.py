@@ -149,7 +149,7 @@ KEYWORDS = {
 
 # L'article est cherché dans son titre, son résumé ET le début de son texte
 # (nombre de caractères du texte regardés ; 0 = titre et résumé seulement).
-SEARCH_BODY_CHARS = 600
+SEARCH_BODY_CHARS = 0
 
 MAX_ARTICLES_PER_FEED = 5
 DAYS_BACK = 7  # utilisé seulement si PERIOD_MODE = "rolling"
