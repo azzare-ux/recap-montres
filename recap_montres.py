@@ -568,7 +568,7 @@ def site_footer():
     """Lignes optionnelles avec le lien vers ton site (vide si SITE_URL est vide)."""
     if not SITE_URL:
         return []
-    return ["", f"📖 [Retrouver les éditions Cadran]({SITE_URL})"]
+    return ["", f"📖 [Retrouver les éditions Récap horlogerie]({SITE_URL})"]
 
 
 def format_message(articles_by_source, period_text):
