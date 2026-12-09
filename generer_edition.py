@@ -19,7 +19,7 @@ import requests
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash")
 TEMPLATE_FILE = "modele_edition.html"
-FALLBACK_MODELS = ["gemini-3.1-flash-lite", "gemini-2.5-flash"]  # modèles de secours
+FALLBACK_MODELS = ["gemini-3-flash-preview", "gemini-3.1-flash-lite"]  # modèles de secours
 API_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
 FOOTER_SENTENCE = (
@@ -75,7 +75,7 @@ def _call_model(model, prompt):
     headers = {"x-goog-api-key": GEMINI_API_KEY, "Content-Type": "application/json"}
     body = {
         "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": 0.3},
+        "generationConfig": {"temperature": 0.3, "maxOutputTokens": 32000},
     }
     last_error = None
     for attempt in range(3):
