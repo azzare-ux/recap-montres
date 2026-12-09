@@ -43,6 +43,8 @@ RÈGLES STRICTES :
 - Tout en haut du fichier, avant <!DOCTYPE html>, ajoute un commentaire HTML :
   <!-- CHIFFRES A VERIFIER : 1) ... (source : lien) 2) ... 3) ... -->
   avec les 3 chiffres les plus importants de l'édition et le lien où les vérifier.
+- Dans le modèle, des marqueurs comme <!--BLOC_1--> remplacent le CSS, les scripts et les images intégrées.
+  Recopie ces marqueurs TELS QUELS, au même endroit, sans les modifier ni les supprimer.
 - Réponds UNIQUEMENT avec le fichier HTML, sans explication et sans ```.
 """
 
@@ -69,6 +71,31 @@ def _read_template():
         return f.read()
 
 
+def _mask_template(html_text):
+    """Remplace CSS, scripts et images intégrées par des marqueurs (réponse bien plus courte)."""
+    blocks = []
+
+    def keep(match):
+        blocks.append(match.group(0))
+        return f"<!--BLOC_{len(blocks)}-->" if match.group(0).startswith("<") else f"BLOCDATA{len(blocks)}END"
+
+    masked = re.sub(r"<(style|script)\b[^>]*>.*?</\1>", keep, html_text, flags=re.S | re.I)
+    masked = re.sub(r"data:[a-zA-Z0-9/+.-]+;base64,[A-Za-z0-9+/=]+", keep, masked)
+    return masked, blocks
+
+
+def _restore_blocks(html_text, blocks):
+    for i, block in enumerate(blocks, start=1):
+        marker = f"<!--BLOC_{i}-->"
+        if marker in html_text:
+            html_text = html_text.replace(marker, block, 1)
+        elif f"BLOCDATA{i}END" in html_text:
+            html_text = html_text.replace(f"BLOCDATA{i}END", block, 1)
+        else:
+            raise RuntimeError(f"Le marqueur {marker} a disparu du HTML généré.")
+    return html_text
+
+
 def _call_model(model, prompt):
     """Appelle un modèle. Réessaie 3 fois s'il est surchargé (429/500/503)."""
     url = API_URL.format(model=model)
@@ -77,12 +104,18 @@ def _call_model(model, prompt):
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"temperature": 0.3, "maxOutputTokens": 32000},
     }
+    if model.startswith("gemini-3"):
+        body["generationConfig"]["thinkingConfig"] = {"thinkingLevel": "low"}
     last_error = None
     for attempt in range(3):
         response = requests.post(url, headers=headers, json=body, timeout=240)
         if response.status_code in (429, 500, 503):
             last_error = f"HTTP {response.status_code}"
             time.sleep(20 * (attempt + 1))
+            continue
+        if response.status_code == 400 and "thinking" in response.text.lower() \
+                and "thinkingConfig" in body["generationConfig"]:
+            del body["generationConfig"]["thinkingConfig"]  # ce modèle ne le gère pas
             continue
         if response.status_code != 200:
             raise RuntimeError(f"Erreur Gemini HTTP {response.status_code} : {response.text[:300]}")
@@ -114,9 +147,10 @@ def generate_draft(brief, period_text, start, last):
     if not GEMINI_API_KEY:
         raise RuntimeError("GEMINI_API_KEY manquant (secret GitHub).")
 
+    masked_template, blocks = _mask_template(_read_template())
     prompt = (
         INSTRUCTIONS.format(periode=period_text, footer=FOOTER_SENTENCE)
-        + "\n\n===== MODÈLE HTML =====\n" + _read_template()
+        + "\n\n===== MODÈLE HTML =====\n" + masked_template
         + "\n\n===== DONNÉES DE LA SEMAINE =====\n" + brief
     )
     html_text = _call_gemini(prompt)
@@ -124,6 +158,8 @@ def generate_draft(brief, period_text, start, last):
     # enlève d'éventuelles barrières ```html ... ```
     html_text = re.sub(r"^```(?:html)?\s*", "", html_text)
     html_text = re.sub(r"\s*```$", "", html_text)
+
+    html_text = _restore_blocks(html_text, blocks)
 
     if "</html>" not in html_text.lower():
         raise RuntimeError("Le HTML généré semble incomplet (pas de </html>).")
