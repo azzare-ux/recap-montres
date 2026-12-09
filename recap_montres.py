@@ -39,7 +39,7 @@ except Exception:  # base de fuseaux absente (ex : Windows sans tzdata)
 # ---------------------------------------------------------------------
 ENABLE_DEDUP = True         # supprime les articles en double entre sources
 ENABLE_TOP_PREVIEW = False  # grande image en haut du message (même message que le texte)
-ENABLE_IMAGES = False        # album de photos séparé, envoyé AVANT le texte
+ENABLE_IMAGES = True        # album de photos séparé, envoyé AVANT le texte
 ENABLE_ALERTS = True        # t'écrit en privé si un flux ou le script plante
 ENABLE_BRIEF = True         # t'envoie en privé le brief pour ton IA (fichier .txt)
 TEST_ALERT = False          # True = fait planter le script exprès pour tester l'alerte
@@ -53,7 +53,7 @@ MAX_IMAGES = 3              # nombre de photos de l'album (si ENABLE_IMAGES)
 PERIOD_MODE = "calendar"
 
 # Adresse de ton site, ajoutée en bas du récap ("" = pas de lien).
-SITE_URL = ""
+SITE_URL = ""  # Solution 1 : pas de lien dans le récap du lundi (le message « Nouvelle édition » de cadran s'en charge). Valeur d'origine : https://azzare-ux.github.io/cadran/
 
 # "tout" = canal + brief privé (défaut) / "prive" = brief privé seulement.
 # Sur GitHub, ça se choisit au clic sur "Run workflow".
@@ -711,6 +711,7 @@ def post_to_channel(articles, period_text):
         send_to_telegram(chunk, preview_url if i == 1 else None)
         print(f"Message {i}/{len(chunks)} envoyé.")
 
+
 def send_draft(brief, period_text, start):
     """Génère le brouillon HTML avec Gemini et l'envoie en privé."""
     if not os.environ.get("GEMINI_API_KEY") or not ALERT_CHAT_ID:
@@ -726,6 +727,7 @@ def send_draft(brief, period_text, start):
         print(f"[BROUILLON] {filename} envoyé en privé.")
     except Exception as exc:
         send_alert(f"⚠️ Brouillon IA en échec : {str(exc)[:300]}")
+
 
 def send_brief(articles, period_text, start):
     """Envoie en privé le brief (fichier .txt). Ne bloque jamais le reste."""
@@ -744,6 +746,7 @@ def send_brief(articles, period_text, start):
             caption=f"📎 Brief de la semaine {period_text} — à donner à ton IA",
         )
         print(f"[BRIEF] {filename} envoyé en privé.")
+        send_draft(brief, period_text, start)
     except Exception as exc:
         print(f"[BRIEF] Échec de l'envoi : {str(exc).replace(TELEGRAM_TOKEN or '-', '***')}")
 
