@@ -19,6 +19,7 @@ import requests
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash")
 TEMPLATE_FILE = "modele_edition.html"
+FALLBACK_MODELS = ["gemini-3.1-flash-lite", "gemini-2.5-flash"]  # modèles de secours
 API_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
 FOOTER_SENTENCE = (
@@ -68,8 +69,9 @@ def _read_template():
         return f.read()
 
 
-def _call_gemini(prompt):
-    url = API_URL.format(model=GEMINI_MODEL)
+def _call_model(model, prompt):
+    """Appelle un modèle. Réessaie 3 fois s'il est surchargé (429/500/503)."""
+    url = API_URL.format(model=model)
     headers = {"x-goog-api-key": GEMINI_API_KEY, "Content-Type": "application/json"}
     body = {
         "contents": [{"parts": [{"text": prompt}]}],
@@ -80,7 +82,7 @@ def _call_gemini(prompt):
         response = requests.post(url, headers=headers, json=body, timeout=240)
         if response.status_code in (429, 500, 503):
             last_error = f"HTTP {response.status_code}"
-            time.sleep(30 * (attempt + 1))
+            time.sleep(20 * (attempt + 1))
             continue
         if response.status_code != 200:
             raise RuntimeError(f"Erreur Gemini HTTP {response.status_code} : {response.text[:300]}")
@@ -93,7 +95,18 @@ def _call_gemini(prompt):
         if not text:
             raise RuntimeError("Gemini a renvoyé une réponse vide.")
         return text
-    raise RuntimeError(f"Gemini indisponible après 3 essais ({last_error}).")
+    raise RuntimeError(f"{model} indisponible ({last_error}).")
+
+
+def _call_gemini(prompt):
+    """Essaie le modèle principal, puis les modèles de secours."""
+    errors = []
+    for model in [GEMINI_MODEL] + FALLBACK_MODELS:
+        try:
+            return _call_model(model, prompt)
+        except RuntimeError as exc:
+            errors.append(str(exc))
+    raise RuntimeError("Tous les modèles ont échoué : " + " | ".join(errors))
 
 
 def generate_draft(brief, period_text, start, last):
