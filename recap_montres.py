@@ -711,6 +711,21 @@ def post_to_channel(articles, period_text):
         send_to_telegram(chunk, preview_url if i == 1 else None)
         print(f"Message {i}/{len(chunks)} envoyé.")
 
+def send_draft(brief, period_text, start):
+    """Génère le brouillon HTML avec Gemini et l'envoie en privé."""
+    if not os.environ.get("GEMINI_API_KEY") or not ALERT_CHAT_ID:
+        return
+    try:
+        from generer_edition import generate_draft
+        last = start + timedelta(days=6)
+        filename, html_text, checks = generate_draft(brief, period_text, start, last)
+        caption = "📝 Brouillon d'édition à vérifier avant publication."
+        if checks:
+            caption += "\n\nChiffres à vérifier : " + checks
+        send_document(ALERT_CHAT_ID, filename, html_text, caption=caption[:1000])
+        print(f"[BROUILLON] {filename} envoyé en privé.")
+    except Exception as exc:
+        send_alert(f"⚠️ Brouillon IA en échec : {str(exc)[:300]}")
 
 def send_brief(articles, period_text, start):
     """Envoie en privé le brief (fichier .txt). Ne bloque jamais le reste."""
